@@ -1,0 +1,6 @@
+Problem: People with ADHD often forget to pay bills and renew subscriptions, causing late fees and stress. For example, Dylan forgets to renew his domain hosting and pays a $30 rush fee instead of the $10 regular fee.
+Who: Adults with ADHD who manage their own finances, particularly freelancers, remote workers, and small business owners who have multiple recurring payments.
+Today: They use phone calendar reminders, spreadsheet tracking, or paper lists. These hurt because they're easy to ignore, don't show visual urgency progression, require manual entry, and don't provide the cognitive offloading benefit of a dedicated system.
+Alternatives: Mint/YNAB - Require internet, sync bank accounts (privacy concerns), overly complex for just bill tracking; Trello/Notion templates - Require internet, complex setup, not designed for visual urgency signaling
+Why this wins: Offline-first means no privacy concerns, works without internet. Color-blind-safe urgency bands (using patterns/direction in addition to color) ensure visibility. Visual calendar view shows urgency progression days before due dates. Simple JSON import/export allows migrating from spreadsheets.
+VERDICT: BUILD

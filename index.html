@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ADHD Bill Due Radar</title>
+    <style>
+        :root {
+            --bg-color: #f5f5f5;
+            --text-color: #333;
+            --border-color: #ddd;
+            --emergency-bg: #b71c1c;
+            --emergency-text: #ffffff;
+            --emergency-pattern: repeating-linear-gradient(45deg, #b71c1c 0, #b71c1c 10px, #a81616 10px, #a81616 20px);
+            --urgent-bg: #e65100;
+            --urgent-text: #ffffff;
+            --urgent-pattern: repeating-linear-gradient(90deg, #e65100 0, #e65100 10px, #d84600 10px, #d84600 20px);
+            --warning-bg: #fbc02d;
+            --warning-text: #000000;
+            --warning-pattern: repeating-linear-gradient(135deg, #fbc02d 0, #fbc02d 10px, #f9a825 10px, #f9a825 20px);
+            --normal-bg: #4caf50;
+            --normal-text: #ffffff;
+            --normal-pattern: repeating-linear-gradient(0deg, #4caf50 0, #4caf50 10px, #43a047 10px, #43a047 20px);
+            --past-bg: #757575;
+            --past-text: #ffffff;
+            --past-pattern: repeating-linear-gradient(45deg, #757575 0, #757575 5px, #616161 5px, #616161 10px);
+            --modal-bg: rgba(0, 0, 0, 0.5);
+            --modal-content-bg: #ffffff;
+            --input-border: #ccc;
+            --button-primary: #1976d2;
+            --button-primary-text: #ffffff;
+            --button-secondary: #757575;
+            --button-secondary-text: #ffffff;
+            --button-danger: #d32f2f;
+            --button-danger-text: #ffffff;
+            --button-success: #388e3c;
+            --button-success-text: #ffffff;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .controls button {
+            padding: 10px 20px;
+            font-size: 1em;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .controls button:hover {
+            opacity: 0.9;
+        }
+
+        .btn-primary {
+            background-color: var(--button-primary);
+            color: var(--button-primary-text);
+        }
+
+        .btn-secondary {
+            background-color: var(--button-secondary);
+            color: var(--button-secondary-text);
+        }
+
+        .btn-danger {
+            background-color: var(--button-danger);
+            color: var(--button-danger-text);
+        }
+
+        .btn-success {
+            background-color: var(--button-success);
+            color: var(--button-success-text);
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+        }
+
+        .file-input-wrapper input[type="file"] {
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        .btn-file {
+            background-color: var(--button-secondary);
+            color: var(--button-secondary-text);
+            padding: 10px 20px;
+            font-size: 1em;
+            border-radius: 5px;
+            cursor: pointer;
+            display: inline-block;
+        }
+
+        .view-switcher {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .view-switcher button {
+            padding: 8px 16px;
+            font-size: 1em;
+            border: 2px solid var(--border-color);
+            border-radius: 5px;
+            cursor: pointer;
+            background: white;
+            color: var(--text-color);
+            transition: all 0.2s;
+        }
+
+        .view-switcher button.active {
+            background-color: var(--button-primary);
+            border-color: var(--button-primary);
+            color: var(--button-primary-text);
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .stat-card .value {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .stat-card .label {
+            color: #666;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+
+        .view-container {
+            display: none;
+        }
+
+        .view-container.active {
+            display: block;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        .calendar-header {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .calendar-header-item {
+            font-weight: bold;
+            padding: 10px;
+            color: #2c3e50;
+        }
+
+        .calendar-day {
+            background: white;
+            border-radius: 8px;
+            min-height: 100px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+        }
+
+        .calendar-day:hover {
+            transform: scale(1.02);
+        }
+
+        .calendar-day-header {
+            font-weight: bold;
+            text-align: center;
+            padding-bottom: 5px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .calendar-day.empty {
+            background-color: #f0f0f0;
+            min-height: 100px;
+        }
+
+        .bill-item {
+            padding: 8px;
+            border-radius: 4px;
+            font-size: 0.85em;
+            text-align: center;
+            color: white;
+            cursor: pointer;
+            transition: transform 0.1s;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .bill-item:hover {
+            transform: scale(1.05);
+        }
+
+        .bill-item.name {
+            font-weight: bold;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            padding-bottom: 4px;
+            margin-bottom: 2px;
+        }
+
+        .bill-item.amount {
+            font-size: 0.8em;
+            color: rgba(255,255,255,0.9);
+        }
+
+        .bill-item.empty {
+            background-color: transparent;
+            cursor: default;
+        }
+
+        .bill-item.empty:hover {
+            transform: none;
+        }
+
+        .list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            margin-bottom: 10px;
+            background: white;
+            transition: all 0.2s;
+        }
+
+        .list-item:hover {
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .list-item-info {
+            flex: 1;
+        }
+
+        .list-item-name {
+            font-weight: bold;
+            font-size: 1.1em;
+            margin-bottom: 5px;
+        }
+
+        .list-item-meta {
+            display: flex;
+            gap: 15px;
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .list-item-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .list-item-actions button {
+            padding: 5px 10px;
+            font-size: 0.9em;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--modal-bg);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background-color: var(--modal-content-bg);
+            padding: 30px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h2 {
+            font-size: 1.5em;
+            color: #2c3e50;
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 1.5em;
+            cursor: pointer;
+            color: #666;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--input-border);
+            border-radius: 5px;
+            font-size: 1em;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--button-primary);
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .form-actions button {
+            flex: 1;
+            padding: 12px;
+            font-size: 1em;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .form-actions button.cancel {
+            background-color: var(--button-secondary);
+            color: var(--button-secondary-text);
+        }
+
+        .form-actions button.save {
+            background-color: var(--button-success);
+            color: var(--button-success-text);
+        }
+
+        .form-actions button.delete {
+            background-color: var(--button-danger);
+            color: var(--button-danger-text);
+        }
+
+        .urgency-legend {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin: 20px 0;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-color {
+            width: 30px;
+            height: 30px;
+            border-radius: 4px;
+        }
+
+        .legend-pattern {
+            width: 30px;
+            height: 30px;
+            border-radius: 4px;
+        }
+
+        .legend-text {
+            font-size: 0.9em;
+        }
+
+        .bill-item.emergency {
+            background: var(--emergency-bg);
+            background-image: var(--emergency-pattern);
+        }
+
+        .bill-item.urgent {
+            background: var(--urgent-bg);
+            background-image: var(--urgent-pattern);
+        }
+
+        .bill-item.warning {
+            background: var(--warning-bg);
+            background-image: var(--warning-pattern);
+            color: var(--warning-text);
+        }
+
+        .bill-item.normal {
+            background: var(--normal-bg);
+            background-image: var(--normal-pattern);
+        }
+
+        .bill-item.past {
+            background: var(--past-bg);
+            background-image: var(--past-pattern);
+        }
+
+        .bill-item.today {
+            border: 3px solid #ff0000;
+        }
+
+        @media (max-width: 768px) {
+            .calendar-grid {
+                grid-template-columns: repeat(5, 1fr);
+            }
+
+            .controls {
+                flex-direction: column;
+            }
+
+            .list-item {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .list-item-actions {
+                width: 100%;
+                justify-content: flex-end;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .calendar-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+
+            .controls {
+                flex-direction: column;
+            }
+
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>ADHD Bill Due Radar</h1>
+            <p class="subtitle">Never miss a bill or renewal again - color-blind-safe visual alerts</p>
+        </header>
+
+        <div class="controls">
+            <button class="btn-primary" id="addBillBtn">+ Add Bill</button>
+            <button class="btn-secondary" id="exportBtn">📥 Export JSON</button>
+            <div class="file-input-wrapper">
+                <button class="btn-secondary">📤 Import JSON</button>
+                <input type="file" id="importInput" accept=".json">
+            </div>
+            <button class="btn-danger" id="clearDataBtn">⚠️ Clear All</button>
+        </div>
+
+        <div class="view-switcher">
+            <button class="active" data-view="calendar">📅 Calendar</button>
+            <button data-view="list">📋 List View</button>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="value" id="totalCount">0</div>
+                <div class="label">Total Bills</div>
+            </div>
+            <div class="stat-card">
+                <div class="value" id="urgentCount" style="color: #d32f2f;">0</div>
+                <div class="label">Urgent (≤7 days)</div>
+            </div>
+            <div class="stat-card">
+                <div class="value" id="pastCount" style="color: #d32f2f;">0</div>
+                <div class="label">Past Due</div>
+            </div>
+            <div class="stat-card">
+                <div class="value" id="totalAmount">0.00</div>
+                <div class="label">Total Monthly</div>
+            </div>
+        </div>
+
+        <div class="view-container active" id="calendarView">
+            <div class="calendar-header">
+                <div class="calendar-header-item">Sun</div>
+                <div class="calendar-header-item">Mon</div>
+                <div class="calendar-header-item">Tue</div>
+                <div class="calendar-header-item">Wed</div>
+                <div class="calendar-header-item">Thu</div>
+                <div class="calendar-header-item">Fri</div>
+                <div class="calendar-header-item">Sat</div>
+            </div>
+            <div class="calendar-grid" id="calendarGrid"></div>
+        </div>
+
+        <div class="view-container" id="listView">
+            <div id="billList"></div>
+        </div>
+
+        <div class="urgency-legend">
+            <div class="legend-item">
+                <div class="legend-pattern" style="background: var(--past-pattern);"></div>
+                <span class="legend-text">Past due</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-pattern" style="background: var(--emergency-pattern);"></div>
+                <span class="legend-text">Emergency (≤3 days)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-pattern" style="background: var(--urgent-pattern);"></div>
+                <span class="legend-text">Urgent (4-7 days)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-pattern" style="background: var(--warning-pattern);"></div>
+                <span class="legend-text">Warning (8-14 days)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-pattern" style="background: var(--normal-pattern);"></div>
+                <span class="legend-text">Normal (15+ days)</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="billModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">Add New Bill</h2>
+                <button class="close-modal" id="closeModal">&times;</button>
+            </div>
+            <form id="billForm">
+                <input type="hidden" id="billId">
+                <div class="form-group">
+                    <label for="billName">Bill Name</label>
+                    <input type="text" id="billName" required placeholder="e.g., Netflix Subscription">
+                </div>
+                <div class="form-group">
+                    <label for="billAmount">Amount ($)</label>
+                    <input type="number" id="billAmount" required step="0.01" min="0" placeholder="e.g., 15.99">
+                </div>
+                <div class="form-group">
+                    <label for="billDate">Due Date</label>
+                    <input type="date" id="billDate" required>
+                </div>
+                <div class="form-group">
+                    <label for="billCategory">Category</label>
+                    <select id="billCategory">
+                        <option value="Utilities">Utilities</option>
+                        <option value="Internet/Cable">Internet/Cable</option>
+                        <option value="Subscription">Subscription</option>
+                        <option value="Insurance">Insurance</option>
+                        <option value="Loan/Mortgage">Loan/Mortgage</option>
+                        <option value="Credit Card">Credit Card</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="billFrequency">Frequency</label>
+                    <select id="billFrequency">
+                        <option value="Monthly">Monthly</option>
+                        <option value="Quarterly">Quarterly</option>
+                        <option value="Yearly">Yearly</option>
+                        <option value="One-time">One-time</option>
+                    </select>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="delete" id="deleteBillBtn" style="display:none;">Delete</button>
+                    <button type="button" class="cancel" id="cancelBillBtn">Cancel</button>
+                    <button type="submit" class="save">Save Bill</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // State management
+        let bills = JSON.parse(localStorage.getItem('adhdBills')) || [];
+        let currentView = 'calendar';
+        let selectedBillId = null;
+
+        // DOM Elements
+        const calendarGrid = document.getElementById('calendarGrid');
+        const billList = document.getElementById('billList');
+        const modal = document.getElementById('billModal');
+        const billForm = document.getElementById('billForm');
+        const billListElement = document.getElementById('billList');
+
+        // Colors for pattern-based urgency indicators
+        const URGENCY_COLORS = {
+            emergency: {
+                bg: '#b71c1c',
+                pattern: 'repeating-linear-gradient(45deg, #b71c1c 0, #b71c1c 10px, #a81616 10px, #a81616 20px)'
+            },
+            urgent: {
+                bg: '#e65100',
+                pattern: 'repeating-linear-gradient(90deg, #e65100 0, #e65100 10px, #d84600 10px, #d84600 20px)'
+            },
+            warning: {
+                bg: '#fbc02d',
+                pattern: 'repeating-linear-gradient(135deg, #fbc02d 0, #fbc02d 10px, #f9a825 10px, #f9a825 20px)',
+                text: '#000000'
+            },
+            normal: {
+                bg: '#4caf50',
+                pattern: 'repeating-linear-gradient(0deg, #4caf50 0, #4caf50 10px, #43a047 10px, #43a047 20px)'
+            },
+            past: {
+                bg: '#757575',
+                pattern: 'repeating-linear-gradient(45deg, #757575 0, #757575 5px, #616161 5px, #616161 10px)'
+            }
+        };
+
+        // Initialize
+        function init() {
+            renderCalendar();
+            renderList();
+            updateStats();
+            
+            // Event Listeners
+            document.getElementById('addBillBtn').addEventListener('click', openAddModal);
+            document.getElementById('closeModal').addEventListener('click', closeModal);
+            document.getElementById('cancelBillBtn').addEventListener('click', closeModal);
+            document.getElementById('clearDataBtn').addEventListener('click', clearAllData);
+            
+            document.getElementById('exportBtn').addEventListener('click', exportToJSON);
+            document.getElementById('importInput').addEventListener('change', importFromJSON);
+            
+            billForm.addEventListener('submit', saveBill);
+            document.getElementById('deleteBillBtn').addEventListener('click', deleteBill);
+            
+            // View switching
+            document.querySelectorAll('.view-switcher button').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    document.querySelectorAll('.view-switcher button').forEach(b => b.classList.remove('active'));
+                    e.target.classList.add('active');
+                    
+                    const view = e.target.dataset.view;
+                    document.querySelectorAll('.view-container').forEach(c => c.classList.remove('active'));
+                    document.getElementById(view + 'View').classList.add('active');
+                    
+                    currentView = view;
+                });
+            });
+
+            // Close modal on outside click
+            window.addEventListener('click', (e) => {
+                if (e.target === modal) closeModal();
+            });
+        }
+
+        // Calculate days until due date
+        function daysUntil(dateString) {
+            const dueDate = new Date(dateString);
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            dueDate.setHours(0, 0, 0, 0);
+            
+            const diffTime = dueDate - today;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            return diffDays;
+        }
+
+        // Get urgency level
+        function getUrgency(days) {
+            if (days < 0) return 'past';
+            if (days <= 3) return 'emergency';
+            if (days <= 7) return 'urgent';
+            if (days <= 14) return 'warning';
+            return 'normal';
+        }
+
+        // Format currency
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD'
+            }).format(amount);
+        }
+
+        // Render calendar view
+        function renderCalendar() {
+            const today = new Date();
+            const currentMonth = today.getMonth();
+            const currentYear = today.getFullYear();
+            
+            const firstDayOfMonth = new Date(currentYear, currentMonth, 1);
+            const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+            const startDayOfWeek = firstDayOfMonth.getDay();
+            
+            let html = '';
+            
+            // Previous month padding
+            for (let i = 0; i < startDayOfWeek; i++) {
+                html += '<div class="calendar-day empty"></div>';
+            }
+            
+            // Days of month
+            for (let day = 1; day <= daysInMonth; day++) {
+                const date = new Date(currentYear, currentMonth, day);
+                const dateString = date.toISOString().split('T')[0];
+                
+                const dayBills = bills.filter(bill => bill.date === dateString);
+                
+                let dayHtml = `<div class="calendar-day" data-date="${dateString}">`;
+                dayHtml += `<div class="calendar-day-header">${day}</div>`;
+                
+                dayBills.forEach(bill => {
+                    const days = daysUntil(bill.date);
+                    const urgency = getUrgency(days);
+                    const isToday = days === 0;
+                    const classes = [`bill-item`, `bill-item-${urgency}`];
+                    if (isToday) classes.push('today');
+                    
+                    dayHtml += `<div class="${classes.join(' ')}" data-id="${bill.id}">
+                        <div class="bill-item name">${bill.name}</div>
+                        <div class="bill-item amount">${formatCurrency(bill.amount)}</div>
+                        ${days < 0 ? `<div class="bill-item" style="font-size:0.7em;color:white">-${Math.abs(days)} days</div>` : ''}
+                    </div>`;
+                });
+                
+                dayHtml += '</div>';
+                html += dayHtml;
+            }
+            
+            calendarGrid.innerHTML = html;
+        }
+
+        // Render list view
+        function renderList() {
+            const sortedBills = [...bills].sort((a, b) => {
+                return new Date(a.date) - new Date(b.date);
+            });
+            
+            let html = '';
+            
+            sortedBills.forEach(bill => {
+                const days = daysUntil(bill.date);
+                const urgency = getUrgency(days);
+                const urgencyText = urgency.charAt(0).toUpperCase() + urgency.slice(1);
+                
+                html += `
+                    <div class="list-item" data-id="${bill.id}">
+                        <div class="list-item-info">
+                            <div class="list-item-name">
+                                <span class="bill-item ${urgency}" style="padding:2px 8px;border-radius:4px;display:inline-block">
+                                    ${bill.name}
+                                </span>
+                            </div>
+                            <div class="list-item-meta">
+                                <span>${formatCurrency(bill.amount)}</span>
+                                <span>${bill.category}</span>
+                                <span>Due: ${bill.date}</span>
+                                <span>${days < 0 ? `${Math.abs(days)} days past` : `${days} days left`}</span>
+                                <span>Next: ${calculateNextDue(bill.date, bill.frequency)}</span>
+                            </div>
+                        </div>
+                        <div class="list-item-actions">
+                            <button onclick="editBill('${bill.id}')" style="background:#1976d2;color:#fff;border:none;border-radius:4px;padding:5px 10px;cursor:pointer;">Edit</button>
+                            <button onclick="deleteBill('${bill.id}')" style="background:#d32f2f;color:#fff;border:none;border-radius:4px;padding:5px 10px;cursor:pointer;">Delete</button>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            if (html === '') {
+                html = '<div style="text-align:center;padding:40px;color:#666;">No bills scheduled yet. Click "+ Add Bill" to add your first bill.</div>';
+            }
+            
+            billListElement.innerHTML = html;
+        }
+
+        // Update statistics
+        function updateStats() {
+            const totalCount = bills.length;
+            const pastCount = bills.filter(b => daysUntil(b.date) < 0).length;
+            const urgentCount = bills.filter(b => {
+                const days = daysUntil(b.date);
+                return days >= 0 && days <= 7;
+            }).length;
+            const totalAmount = bills.reduce((sum, b) => sum + b.amount, 0);
+            
+            document.getElementById('totalCount').textContent = totalCount;
+            document.getElementById('pastCount').textContent = pastCount;
+            document.getElementById('urgentCount').textContent = urgentCount;
+            document.getElementById('totalAmount').textContent = formatCurrency(totalAmount);
+        }
+
+        // Calculate next due date
+        function calculateNextDue(date, frequency) {
+            const dueDate = new Date(date);
+            
+            switch (frequency) {
+                case 'Monthly':
+                    dueDate.setMonth(dueDate.getMonth() + 1);
+                    break;
+                case 'Quarterly':
+                    dueDate.setMonth(dueDate.getMonth() + 3);
+                    break;
+                case 'Yearly':
+                    dueDate.setFullYear(dueDate.getFullYear() + 1);
+                    break;
+                case 'One-time':
+                    return 'N/A';
+            }
+            
+            return dueDate.toISOString().split('T')[0];
+        }
+
+        // Save bill
+        function saveBill(e) {
+            e.preventDefault();
+            
+            const id = document.getElementById('billId').value || Date.now().toString();
+            const name = document.getElementById('billName').value.trim();
+            const amount = parseFloat(document.getElementById('billAmount').value);
+            const date = document.getElementById('billDate').value;
+            const category = document.getElementById('billCategory').value;
+            const frequency = document.getElementById('billFrequency').value;
+            
+            if (name && amount && date) {
+                const bill = { id, name, amount, date, category, frequency };
+                
+                if (selectedBillId) {
+                    // Update existing bill
+                    const index = bills.findIndex(b => b.id === selectedBillId);
+                    if (index !== -1) {
+                        bills[index] = bill;
+                    }
+                } else {
+                    // Add new bill
+                    bills.push(bill);
+                }
+                
+                localStorage.setItem('adhdBills', JSON.stringify(bills));
+                closeModal();
+                renderCalendar();
+                renderList();
+                updateStats();
+            }
+        }
+
+        // Edit bill
+        window.editBill = function(id) {
+            const bill = bills.find(b => b.id === id);
+            if (bill) {
+                document.getElementById('billId').value = bill.id;
+                document.getElementById('billName').value = bill.name;
+                document.getElementById('billAmount').value = bill.amount;
+                document.getElementById('billDate').value = bill.date;
+                document.getElementById('billCategory').value = bill.category;
+                document.getElementById('billFrequency').value = bill.frequency;
+                
+                document.getElementById('modalTitle').textContent = 'Edit Bill';
+                document.getElementById('deleteBillBtn').style.display = 'inline-block';
+                
+                modal.classList.add('active');
+                selectedBillId = id;
+            }
+        };
+
+        // Delete bill
+        window.deleteBill = function(id) {
+            if (confirm('Are you sure you want to delete this bill?')) {
+                bills = bills.filter(b => b.id !== id);
+                localStorage.setItem('adhdBills', JSON.stringify(bills));
+                closeModal();
+                renderCalendar();
+                renderList();
+                updateStats();
+            }
+        };
+
+        // Delete bill from modal
+        function deleteBill() {
+            if (selectedBillId) {
+                window.deleteBill(selectedBillId);
+            }
+        }
+
+        // Open add modal
+        function openAddModal() {
+            document.getElementById('billId').value = '';
+            document.getElementById('billName').value = '';
+            document.getElementById('billAmount').value = '';
+            document.getElementById('billDate').value = '';
+            document.getElementById('billCategory').value = 'Utilities';
+            document.getElementById('billFrequency').value = 'Monthly';
+            
+            document.getElementById('modalTitle').textContent = 'Add New Bill';
+            document.getElementById('deleteBillBtn').style.display = 'none';
+            
+            modal.classList.add('active');
+            selectedBillId = null;
+        }
+
+        // Close modal
+        function closeModal() {
+            modal.classList.remove('active');
+            selectedBillId = null;
+        }
+
+        // Export to JSON
+        function exportToJSON() {
+            const dataStr = JSON.stringify(bills, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'adhd-bills-export-' + new Date().toISOString().split('T')[0] + '.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // Import from JSON
+        function importFromJSON(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                try {
+                    const importedBills = JSON.parse(event.target.result);
+                    
+                    if (Array.isArray(importedBills)) {
+                        if (confirm(`Import ${importedBills.length} bills? This will replace existing data.`)) {
+                            bills = importedBills;
+                            localStorage.setItem('adhdBills', JSON.stringify(bills));
+                            renderCalendar();
+                            renderList();
+                            updateStats();
+                            alert(`Successfully imported ${importedBills.length} bills!`);
+                        }
+                    } else {
+                        alert('Invalid JSON format. Expected an array of bills.');
+                    }
+                } catch (error) {
+                    alert('Error parsing JSON file. Please check the file format.');
+                    console.error('Import error:', error);
+                }
+            };
+            reader.readAsText(file);
+            e.target.value = ''; // Reset input
+        }
+
+        // Clear all data
+        function clearAllData() {
+            if (confirm('Are you sure you want to clear all bill data? This cannot be undone.')) {
+                bills = [];
+                localStorage.setItem('adhdBills', JSON.stringify(bills));
+                renderCalendar();
+                renderList();
+                updateStats();
+            }
+        }
+
+        // Initialize when DOM is ready
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
